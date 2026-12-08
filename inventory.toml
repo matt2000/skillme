@@ -1,0 +1,5 @@
+# Curated skill inventory for `skillme --now`.
+# Copy to $SKILLME_DIR/inventory.toml (or run `./install.sh --skills`).
+
+[skills.superpowers]
+url = "https://github.com/obra/superpowers.git"

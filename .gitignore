@@ -1,0 +1,20 @@
+# Build outputs and compiler caches
+dist/
+.nimcache/
+nimcache/
+*.exe
+
+# Compiled test binaries
+tests/bin/
+tests/test_*
+!tests/*.nim
+!tests/*.sh
+
+# OS & editor temporary files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+*.tmp
+*.bak

@@ -1,0 +1,85 @@
+# Default harness configuration for skillme.
+# Copy or override at $SKILLME_DIR/harnesses.toml to customize paths.
+#
+# Fields:
+#   aliases                - Optional alternative target names for the harness
+#   user_config_dir        - Directory whose existence marks the harness installed (user level)
+#   user_skills_dir        - Destination directory for user-level skills
+#   user_agent_skills_dir  - Template for user-level agent skills (uses {agent}); empty if unsupported
+#   user_agent_file        - Optional template for installing $SKILLME_DIR/<agent>.md on @<agent>!
+#   project_config_dir     - Relative directory in a project root marking the harness installed
+#   project_skills_dir     - Relative destination directory for project-level skills
+#   project_agent_skills_dir - Relative template for project-level agent skills; empty if unsupported
+#   project_agent_file     - Optional relative template for installing $SKILLME_DIR/<agent>.md on @<agent>!
+
+[claude]
+user_config_dir = "~/.claude"
+user_skills_dir = "~/.claude/skills"
+user_agent_skills_dir = "~/.claude/agent/{agent}"
+user_agent_file = "~/.claude/agents/{agent}.md"
+project_config_dir = ".claude"
+project_skills_dir = ".claude/skills"
+project_agent_skills_dir = ".claude/agent/{agent}"
+project_agent_file = ".claude/agents/{agent}.md"
+
+[codex]
+user_config_dir = "~/.codex"
+user_skills_dir = "~/.codex/skills"
+user_agent_skills_dir = ""
+user_agent_file = ""
+project_config_dir = ".codex"
+project_skills_dir = ".codex/skills"
+project_agent_skills_dir = ""
+project_agent_file = ""
+
+[antigravity-cli]
+aliases = ["agy"]
+user_config_dir = "~/.gemini/config"
+user_skills_dir = "~/.gemini/config/skills"
+user_agent_skills_dir = ""
+user_agent_file = ""
+project_config_dir = ".agents"
+project_skills_dir = ".agents/skills"
+project_agent_skills_dir = ""
+project_agent_file = ""
+
+[copilot]
+user_config_dir = "~/.copilot"
+user_skills_dir = "~/.copilot/skills"
+user_agent_skills_dir = "~/.copilot/agents/{agent}"
+user_agent_file = "~/.copilot/agents/{agent}.agent.md"
+project_config_dir = ".github"
+project_skills_dir = ".github/skills"
+project_agent_skills_dir = ".github/agents/{agent}"
+project_agent_file = ".github/agents/{agent}.agent.md"
+
+[hermes]
+user_config_dir = "~/.hermes"
+user_skills_dir = "~/.hermes/skills"
+user_agent_skills_dir = "~/.hermes/profiles/{agent}/skills"
+user_agent_file = "~/.hermes/profiles/{agent}/SOUL.md"
+project_config_dir = ".hermes"
+project_skills_dir = ".hermes/skills"
+project_agent_skills_dir = ""
+project_agent_file = ""
+
+[pi-agent]
+aliases = ["pi"]
+user_config_dir = "~/.pi"
+user_skills_dir = "~/.pi/agent/skills"
+user_agent_skills_dir = "~/.pi/agents/{agent}/skills"
+user_agent_file = "~/.pi/agents/{agent}.md"
+project_config_dir = ".pi"
+project_skills_dir = ".pi/skills"
+project_agent_skills_dir = ".pi/agents/{agent}/skills"
+project_agent_file = ".pi/agents/{agent}.md"
+
+[omp]
+user_config_dir = "~/.omp"
+user_skills_dir = "~/.omp/agent/skills"
+user_agent_skills_dir = "~/.omp/agent/agents/{agent}"
+user_agent_file = "~/.omp/agent/agents/{agent}.md"
+project_config_dir = ".omp"
+project_skills_dir = ".omp/skills"
+project_agent_skills_dir = ".omp/agents/{agent}"
+project_agent_file = ".omp/agents/{agent}.md"
