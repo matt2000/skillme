@@ -77,7 +77,7 @@ All install operations are idempotent; if the requested symlink already exists s
 
 If some harness that we would otherwise install for doesn't support agent-specific skills or something else we would do, then we report that, but we do as much as we can for other harnesses.
 
-Add a '!' following and agent name (`@<agent>!`) and we will create the agent folder for you when it doesn't exist. If your colleage asks why their agent skill isn't working, ask them, "Did you bang your agent?" Unless that would be an HR violation, or otehrwise in bad taste. Then don't do that. Just enjoy the joke quietly.
+Add a '!' following and agent name (`@<agent>!`) and we will create the agent folder for you when it doesn't exist. If your colleage asks why their agent skill isn't working, ask them, "Did you bang your agent?" Unless that would be an HR violation, or otherwise in bad taste. Then don't do that. Just enjoy the joke quietly.
 
 If we create an agent directory, and `$SKILLME_DIR/<agent-name>.md` exists, then we will install that in any targeted harnesses.
 
