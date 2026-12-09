@@ -118,7 +118,7 @@ conflict with an existing skill.
 
 ## Development
 
-This code was created by Antigravity CLI using the "Orchestator (Neon)" model, with the obra/superpowers skills installed, in one-shot, using the text above this section, via the following prompt:
+This code (at commit `bdad4da`) was created by Antigravity CLI using the "Orchestator (Neon)" model, with the obra/superpowers skills installed, in one-shot, using the text above this section, via the following prompt:
 
 "Read @[README.md] and implement all parts the application it describes, writing a spec, a plan, and thenexecuting that plan."
 
