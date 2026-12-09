@@ -5,8 +5,8 @@ import toml_parser, git_ops
 
 const
   DefaultHarnessesToml* = staticRead("../harnesses.toml")
+  SkillmeVersion* = resolveGitVersion()
   BaseSkillmeVersion* = staticRead("../version.txt").strip()
-  SkillmeVersion* = resolveGitVersion(BaseSkillmeVersion)
 
 type
   HarnessConfig* = object

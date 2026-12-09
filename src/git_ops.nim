@@ -80,6 +80,87 @@ proc isValidSemverTag*(tag: string): bool =
   ## Returns true if `tag` is of the form `v{semver}` with strict SemVer 2.0.0.
   tag.len > 1 and tag[0] == 'v' and isValidSemver(tag[1 .. ^1])
 
+proc splitNamedPreNum(ident: string): tuple[prefix: string, hasNum: bool, num: BiggestInt] =
+  for prefix in ["alpha", "beta", "rc"]:
+    if ident.len > prefix.len and ident.startsWith(prefix):
+      let suffix = ident[prefix.len .. ^1]
+      if isAllDigits(suffix):
+        return (prefix, true, parseBiggestInt(suffix))
+  return ("", false, 0)
+
+proc comparePrerelease(a, b: string): int =
+  let partsA = a.split('.')
+  let partsB = b.split('.')
+  let lim = min(partsA.len, partsB.len)
+  for i in 0 ..< lim:
+    let pa = partsA[i]
+    let pb = partsB[i]
+    if pa == pb:
+      continue
+    let numA = isAllDigits(pa)
+    let numB = isAllDigits(pb)
+    if numA and numB:
+      let va = parseBiggestInt(pa)
+      let vb = parseBiggestInt(pb)
+      return if va < vb: -1 else: 1
+    if numA != numB:
+      return if numA: -1 else: 1
+    let namedA = splitNamedPreNum(pa)
+    let namedB = splitNamedPreNum(pb)
+    if namedA.hasNum and namedB.hasNum and namedA.prefix == namedB.prefix:
+      if namedA.num != namedB.num:
+        return if namedA.num < namedB.num: -1 else: 1
+    return if pa < pb: -1 else: 1
+  if partsA.len != partsB.len:
+    return if partsA.len < partsB.len: -1 else: 1
+  return 0
+
+proc splitSemverParts(v: string): tuple[core: array[3, BiggestInt], pre: string] =
+  var rest = v
+  let plusIdx = rest.find('+')
+  if plusIdx >= 0:
+    rest = rest[0 ..< plusIdx]
+  let dashIdx = rest.find('-')
+  if dashIdx >= 0:
+    result.pre = rest[dashIdx + 1 .. ^1]
+    rest = rest[0 ..< dashIdx]
+  let parts = rest.split('.')
+  for i in 0 ..< 3:
+    result.core[i] = parseBiggestInt(parts[i])
+
+proc compareSemver*(a, b: string): int =
+  ## Compares two valid SemVer 2.0.0 strings, returning -1, 0, or 1.
+  let pa = splitSemverParts(a)
+  let pb = splitSemverParts(b)
+  for i in 0 ..< 3:
+    if pa.core[i] != pb.core[i]:
+      return if pa.core[i] < pb.core[i]: -1 else: 1
+  if pa.pre.len == 0 and pb.pre.len == 0:
+    return 0
+  if pa.pre.len == 0:
+    return 1
+  if pb.pre.len == 0:
+    return -1
+  return comparePrerelease(pa.pre, pb.pre)
+
+proc highestSemverTag*(tags: seq[string]): string =
+  ## Returns the highest SemVer string (without leading 'v') among `v{semver}` tags, or "".
+  for raw in tags:
+    let t = raw.strip()
+    if isValidSemverTag(t):
+      let ver = t[1 .. ^1]
+      if result.len == 0 or compareSemver(ver, result) > 0:
+        result = ver
+
+proc shouldUpdateVersionFile*(currentVersion, headTagVersion: string): bool =
+  ## Returns true when `headTagVersion` is a valid SemVer higher than `currentVersion`.
+  if headTagVersion.len == 0 or not isValidSemver(headTagVersion):
+    return false
+  let cur = currentVersion.strip()
+  if not isValidSemver(cur):
+    return true
+  return compareSemver(headTagVersion, cur) > 0
+
 proc md5Base64Url*(data: string): string =
   ## Returns unpadded Base64URL encoding of the MD5 digest of `data`.
   let digest = toMD5(data)
@@ -107,16 +188,26 @@ proc formatGitVersion*(
       result.version = base
       result.warning = ""
     else:
-      result.version = base & "-beta-" & shortHash
+      result.version = base & "-next-" & shortHash
       result.warning = ""
 
-macro resolveGitVersion*(baseVersion: static[string], repoDir: static[string] = ""): string =
-  ## Resolves SkillmeVersion at compile time from git branch, tags, and uncommitted diff.
+macro resolveGitVersion*(versionFile: static[string] = "version.txt", repoDir: static[string] = ""): string =
+  ## Resolves SkillmeVersion at compile time, updating `versionFile` if HEAD has a higher `v{semver}` tag.
   let targetDir =
     if repoDir.len > 0:
       repoDir
     else:
       parentDir(parentDir(GitOpsSourcePath))
+
+  let versionPath =
+    if isAbsolute(versionFile):
+      versionFile
+    elif targetDir.len > 0:
+      targetDir / versionFile
+    else:
+      versionFile
+
+  var baseVersion = if fileExists(versionPath): readFile(versionPath).strip() else: ""
 
   proc gitCmd(subcmd: string): tuple[output: string, exitCode: int] =
     if targetDir.len > 0:
@@ -127,10 +218,9 @@ macro resolveGitVersion*(baseVersion: static[string], repoDir: static[string] = 
   let hashRes = gitCmd("rev-parse --short HEAD")
   let shortHash = hashRes.output.strip()
   if hashRes.exitCode != 0 or shortHash.len == 0:
-    return newLit(baseVersion.strip())
-
-  let branchRes = gitCmd("rev-parse --abbrev-ref HEAD")
-  let branch = if branchRes.exitCode == 0: branchRes.output.strip() else: ""
+    if baseVersion.len == 0:
+      error("Cannot determine version: " & versionPath & " is missing or empty and git HEAD is unavailable.")
+    return newLit(baseVersion)
 
   let tagsRes = gitCmd("tag --points-at HEAD")
   var headTags: seq[string] = @[]
@@ -139,6 +229,17 @@ macro resolveGitVersion*(baseVersion: static[string], repoDir: static[string] = 
       let cleaned = line.strip()
       if cleaned.len > 0:
         headTags.add(cleaned)
+
+  let highestHeadVer = highestSemverTag(headTags)
+  if shouldUpdateVersionFile(baseVersion, highestHeadVer):
+    writeFile(versionPath, highestHeadVer & "\n")
+    baseVersion = highestHeadVer
+
+  if baseVersion.len == 0:
+    error("Cannot determine version: " & versionPath & " is missing or empty and HEAD has no v{semver} tag.")
+
+  let branchRes = gitCmd("rev-parse --abbrev-ref HEAD")
+  let branch = if branchRes.exitCode == 0: branchRes.output.strip() else: ""
 
   let statusRes = gitCmd("status --porcelain --untracked-files=no")
   let isDirty = (statusRes.exitCode == 0 and statusRes.output.strip().len > 0)

@@ -130,7 +130,39 @@ git -C "$LOCAL" add version.txt
 git -C "$LOCAL" commit -q -m "fix version.txt to 1.1.0"
 expect_push_ok "main" "annotated tag v1.1.0"
 
-echo "Case 8: Non-main branch push is allowed even with mismatched version.txt"
+echo "Case 8: alpha < beta < rc < rc1 < rc2 < rc10 < bare release ordering"
+git -C "$LOCAL" tag v2.0.0-alpha
+git -C "$LOCAL" tag v2.0.0-beta
+git -C "$LOCAL" tag v2.0.0-rc
+git -C "$LOCAL" tag v2.0.0-rc1
+git -C "$LOCAL" tag v2.0.0-rc2
+printf "2.0.0-rc1\n" > "$LOCAL/version.txt"
+git -C "$LOCAL" add version.txt
+git -C "$LOCAL" commit -q -m "try rc1 when rc2 exists"
+expect_push_fail "main" "rc2 > rc1" "expected '2.0.0-rc2'"
+
+git -C "$LOCAL" tag v2.0.0-rc10
+printf "2.0.0-rc2\n" > "$LOCAL/version.txt"
+git -C "$LOCAL" add version.txt
+git -C "$LOCAL" commit -q -m "try rc2 when rc10 exists"
+expect_push_fail "main" "rc10 > rc2" "expected '2.0.0-rc10'"
+
+printf "2.0.0-rc10\n" > "$LOCAL/version.txt"
+git -C "$LOCAL" add version.txt
+git -C "$LOCAL" commit -q -m "set 2.0.0-rc10"
+expect_push_ok "main" "matching 2.0.0-rc10"
+
+git -C "$LOCAL" tag v2.0.0
+echo "prep 2.0.0" >> "$LOCAL/README.md"
+git -C "$LOCAL" add README.md
+git -C "$LOCAL" commit -q -m "commit without updating version.txt for 2.0.0"
+expect_push_fail "main" "bare 2.0.0 > 2.0.0-rc10" "expected '2.0.0'"
+printf "2.0.0\n" > "$LOCAL/version.txt"
+git -C "$LOCAL" add version.txt
+git -C "$LOCAL" commit -q -m "set 2.0.0"
+expect_push_ok "main" "matching 2.0.0"
+
+echo "Case 9: Non-main branch push is allowed even with mismatched version.txt"
 git -C "$LOCAL" checkout -q -b feature/wip
 printf "0.0.1\n" > "$LOCAL/version.txt"
 git -C "$LOCAL" add version.txt

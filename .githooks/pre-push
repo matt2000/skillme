@@ -5,7 +5,7 @@ zero="0000000000000000000000000000000000000000"
 
 find_highest_semver() {
   LC_ALL=C awk '
-    function cmp_pre(a, b,    na, nb, pa, pb, lim, i, numa, numb, va, vb) {
+    function cmp_pre(a, b,    na, nb, pa, pb, lim, i, numa, numb, va, vb, pref_a, pref_b, na_s, nb_s) {
       na = split(a, pa, ".")
       nb = split(b, pb, ".")
       lim = (na < nb) ? na : nb
@@ -20,6 +20,17 @@ find_highest_semver() {
         }
         if (numa != numb) {
           return numa ? -1 : 1
+        }
+        if (pa[i] ~ /^(alpha|beta|rc)[0-9]+$/ && pb[i] ~ /^(alpha|beta|rc)[0-9]+$/) {
+          pref_a = pa[i]; sub(/[0-9]+$/, "", pref_a)
+          pref_b = pb[i]; sub(/[0-9]+$/, "", pref_b)
+          if (pref_a == pref_b) {
+            na_s = pa[i]; sub(/^(alpha|beta|rc)/, "", na_s)
+            nb_s = pb[i]; sub(/^(alpha|beta|rc)/, "", nb_s)
+            va = na_s + 0
+            vb = nb_s + 0
+            if (va != vb) return (va < vb) ? -1 : 1
+          }
         }
         return (pa[i] < pb[i]) ? -1 : 1
       }
