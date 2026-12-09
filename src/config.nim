@@ -1,11 +1,12 @@
 ## Configuration, environment resolution, and TOML loading for skillme.
 
 import std/[os, options, strutils, tables]
-import toml_parser
+import toml_parser, git_ops
 
 const
   DefaultHarnessesToml* = staticRead("../harnesses.toml")
-  SkillmeVersion* = "0.1.0"
+  BaseSkillmeVersion* = staticRead("../version.txt").strip()
+  SkillmeVersion* = resolveGitVersion(BaseSkillmeVersion)
 
 type
   HarnessConfig* = object

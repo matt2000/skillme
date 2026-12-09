@@ -30,6 +30,8 @@ test: make
     done
     echo "=== Running test_install_sh.sh ==="
     bash tests/test_install_sh.sh
+    echo "=== Running test_pre_push_hook.sh ==="
+    bash tests/test_pre_push_hook.sh
 
 # Remove build artifacts, caches, and compiled test binaries
 clean:

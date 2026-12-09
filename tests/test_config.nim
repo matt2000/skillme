@@ -1,4 +1,4 @@
-import std/[os, options, unittest]
+import std/[os, options, strutils, unittest]
 import config
 
 suite "config":
@@ -74,3 +74,8 @@ url = "https://example.com/c.git"
 """)
     let inv3 = loadInventory(tmp)
     check inv3.len == 1 and inv3[0].name == "c"
+
+  test "SkillmeVersion derives from version.txt":
+    check BaseSkillmeVersion == readFile("version.txt").strip()
+    check BaseSkillmeVersion.len > 0
+    check SkillmeVersion.startsWith(BaseSkillmeVersion)
